@@ -137,11 +137,12 @@ change, add a new reviewed migration rather than using a remote database reset.
 
 ## Review status
 
-The hosted project is linked locally. The user's terminal is signed in, but the
-agent sandbox cannot access the saved CLI login (`AccessTokenRequiredError`).
-Migration deployment and hosted verification are pending execution from that
-signed-in terminal. Local implementation is ready for review.
-See `VALIDATION.md` for local verification results.
+The database is deployed to project `fyhzekatltltblryeibi`. The user ran the two
+migrations and hosted verification from their signed-in terminal because the
+agent sandbox could not access the saved CLI login. The hosted verification
+returned `PASS: verification rolled back; game data unchanged` on November 27,
+2026. This database chunk is ready for review; website work has not started.
+See `VALIDATION.md` for local and hosted verification results.
 
 Reference: [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api)
 and [database migrations](https://supabase.com/docs/guides/deployment/database-migrations).

@@ -19,14 +19,30 @@ Verified on November 27, 2026 with `npm run db:test`.
 - The SQL verification runs twice, including with existing completed game
   progress, and preserves rows, private tokens, identity sequences, and grants.
 
-## Not yet verified
+## Passed on hosted Supabase
 
-- Migration deployment and checks against the supplied Supabase project
-  `fyhzekatltltblryeibi`. The user created the project, signed in, and linked it
-  from their own terminal. The local project reference matches, but the agent
-  sandbox still returns `AccessTokenRequiredError` when previewing a push.
-  Browser access is unavailable. No hosted database has been changed by the
-  agent; deployment and hosted checks must run from the signed-in terminal.
+The user applied the two migrations to project `fyhzekatltltblryeibi` from their
+signed-in terminal and ran:
+
+```sh
+npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify.sql
+```
+
+The user supplied the successful result on November 27, 2026:
+
+```text
+PASS: verification rolled back; game data unchanged
+```
+
+This runs the same SQL checks listed above against the hosted schema, including
+initial row coverage, checkbox updates, constraints, table grants, RLS, and
+transaction rollback. CLI output shows only the final result; any earlier
+assertion failure would have stopped the transaction before that result.
+The agent's own CLI calls could not access the saved login, so hosted evidence
+comes from the user's terminal output rather than an independent agent query.
+
+## Limitations
+
 - Supabase Data API requests, Next.js routes, QR codes, and cross-phone updates
   belong to the next chunk and have not been implemented.
 - Native PostgreSQL verification was attempted but this sandbox denied
