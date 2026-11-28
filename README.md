@@ -32,7 +32,8 @@ codes generated on localhost are for local testing; generate the final codes
 on the hosted site before sharing them with phones.
 
 The main page is intentionally a **shared setup screen with no organizer login**.
-Anyone who opens it can see both invites and rename the teams. Team tokens
+Anyone who opens it can see both invites, rename teams, and reset the game after
+confirmation. Team tokens
 identify teams, not people. The Supabase server key stays on the server. This
 is the agreed access model for the small friends-only game.
 
@@ -41,6 +42,8 @@ is the agreed access model for the small friends-only game.
 - `/`: name inputs and two QR cards with copy/open invite controls.
 - `GET /api/teams`: current team names, invite tokens, and task count; not cached.
 - `POST /api/teams`: saves `{ "names": ["First crew", "Second crew"] }` and returns the refreshed setup.
+- `POST /api/game/reset`: requires `{ "confirm": true }`, resets both teams'
+  checkmarks and names, and returns the refreshed setup.
 - `/team/[token]`: matching team's playable bingo card, loaded from saved progress;
   malformed or unknown tokens get a 404.
 - `GET /api/team/[token]`: ordered tasks and that team's saved completion flags.
@@ -61,6 +64,21 @@ and when returning to the page or reconnecting. Pending edits are preserved
 against stale refreshes. A save error is shown and reconciled with server state;
 there is no offline write queue. Reloads always load the database's current state.
 If two teammates change the same task, the last database write wins.
+
+## Fresh game reset
+
+The small **Reset game** button is at the bottom of the shared setup page. Its
+confirmation explains that both teams' progress and names will reset; canceling
+does nothing. Confirming restores **The Raccoon Cartel** and **Unsupervised
+Behaviour** and sets all 62 completion flags to `false` in one database
+transaction. The task list, team IDs, and invite tokens are retained, so existing
+QR codes and links keep working. This does not drop or reinitialize tables.
+Open team cards pick up the fresh names and progress on their next refresh.
+
+Apply migration `20261127000500_reset_game.sql` before using this control. The
+migration only adds the reset function; it does not reset a live game itself.
+If a reset cannot be confirmed, the dialog shows an error and asks you to refresh
+before retrying. The app never reports success just because the button was clicked.
 
 The bingo view uses the existing database schema and needs no new migration.
 The server resolves the invite to a team ID and scopes every progress query and
@@ -98,6 +116,8 @@ Migrations are applied once, in order:
 4. `20261127000400`: replaces the original seeded pair with **The Raccoon
    Cartel** and **Unsupervised Behaviour**, in the same order as the setup cards.
    Existing custom names, IDs, tokens, and progress remain unchanged.
+5. `20261127000500`: server-only `reset_game()` RPC for an explicit full-game
+   reset of both names and all checkmarks, retaining tasks and invite tokens.
 
 The first two migrations are retained as deployment history. The setup page
 renames those two existing rows; it never creates additional teams. All initial
@@ -115,6 +135,7 @@ npx --yes supabase@2.121.0 db push --dry-run
 npx --yes supabase@2.121.0 db push
 npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify.sql
 npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify-team-setup.sql
+npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify-game-reset.sql
 ```
 
 Confirm the project and pending migrations before applying. Do not use a remote
@@ -150,6 +171,9 @@ See `VALIDATION.md` for results and limits. To check shared play in a browser:
 4. Disconnect temporarily: a failed save must show an error. Reconnect and
    confirm the card refreshes to the saved state.
 5. Check a narrow mobile viewport and the bonus card's 100k+ follower wording.
+6. On the setup page, open **Reset game** and cancel; nothing should change.
+   After testing, confirm a reset and check both cards return to zero/default
+   names while their invite URLs stay the same.
 
 Browser layout/QR scanning and live Supabase HTTP behavior still require checking
 the local or hosted app in a browser. Do not share localhost QR codes with phones.

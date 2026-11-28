@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ConfigurationError, getSetup, renameTeams } from '../lib/teams.ts';
+import { ConfigurationError, getSetup, renameTeams, resetGame } from '../lib/teams.ts';
 
 test('server data flow loads setup, renames atomically, and scopes invite lookups', async () => {
   const previousFetch = globalThis.fetch;
@@ -11,6 +11,7 @@ test('server data flow loads setup, renames atomically, and scopes invite lookup
     { id: 'team-two', name: 'Two', access_token: '9358b292-3e39-4bee-8f14-c9bcda4d2632' },
   ];
   let rpcCalls = 0;
+  let resetCalls = 0;
   let fail = false;
   process.env.SUPABASE_URL = 'https://bingo-test.invalid';
   process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_only';
@@ -20,6 +21,13 @@ test('server data flow loads setup, renames atomically, and scopes invite lookup
     assert.equal(new Headers(init?.headers).get('apikey'), 'sb_secret_test_only');
     assert.equal(init?.cache, 'no-store');
     if (fail) return Response.json({ message: 'Private upstream failure' }, { status: 500 });
+    if (url.pathname.endsWith('/rpc/reset_game')) {
+      resetCalls++;
+      assert.equal(init?.method, 'POST');
+      teams[0].name = 'The Raccoon Cartel';
+      teams[1].name = 'Unsupervised Behaviour';
+      return Response.json(null);
+    }
     if (url.pathname.endsWith('/rpc/set_team_names')) {
       rpcCalls++;
       const names = JSON.parse(String(init?.body));
@@ -50,10 +58,16 @@ test('server data flow loads setup, renames atomically, and scopes invite lookup
     assert.equal(rpcCalls, 1);
     assert.deepEqual(renamed.teams.map((team) => team.name), ['Streetcar Squad', 'Raccoon Patrol']);
     assert.deepEqual(renamed.teams.map((team) => team.accessToken), initial.teams.map((team) => team.accessToken));
+    const fresh = await resetGame();
+    assert.equal(resetCalls, 1);
+    assert.deepEqual(fresh.teams.map((team) => team.name), ['The Raccoon Cartel', 'Unsupervised Behaviour']);
+    assert.deepEqual(fresh.teams.map((team) => team.accessToken), initial.teams.map((team) => team.accessToken));
+    assert.equal(fresh.taskCount, 31);
 
     fail = true;
     await assert.rejects(getSetup, { message: 'Could not load game setup' });
     await assert.rejects(() => renameTeams(['First', 'Second']), { message: 'Could not save team names' });
+    await assert.rejects(resetGame, { message: 'Could not reset game' });
     delete process.env.SUPABASE_SECRET_KEY;
     await assert.rejects(getSetup, ConfigurationError);
   } finally {

@@ -2,6 +2,27 @@
 
 Verified on November 27, 2026 with `npm run db:test`.
 
+## Platform reset
+
+- Adds a small reset control and native confirmation dialog to the shared setup
+  page. It resets both teams' names and checkmarks, preserving tasks and invites.
+- Migration `20261127000500` adds an invoker RPC with service-role-only execute
+  permission. Function creation does not itself reset any data. Names and
+  progress are updated in the same transaction, with no table recreation.
+- All five migrations and SQL verification checks pass on embedded PostgreSQL
+  17.5. The reset check exercises both teams, restores default names, checks
+  idempotency and token/task preservation, and denies direct public execution.
+  Its fixture changes roll back, preserving existing game data.
+- All 17 Node app tests and the Next.js production build/TypeScript checks pass.
+  Reset API tests cover explicit confirmation, malformed input, cross-origin
+  requests, safe errors, and a one-RPC reset followed by refreshed setup data.
+- Independent read-only review of the reset implementation and checks found no
+  material issues; the reviewer reran all 17 app tests and database checks.
+- The new migration still needs application through the user's authenticated
+  terminal. No live game reset was performed during implementation. Browser
+  confirmation/cancel interaction has not been automated because browser access
+  remains unavailable.
+
 ## Playable bingo chunk
 
 - The team welcome page is now a playable, responsive 31-task card with native

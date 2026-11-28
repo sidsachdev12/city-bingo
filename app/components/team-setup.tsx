@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
 type Team = { id: string; name: string; accessToken: string };
@@ -48,6 +48,10 @@ export default function TeamSetup() {
   const [origin, setOrigin] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const resetDialog = useRef<HTMLDialogElement>(null);
+  const resetController = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copyNotice, setCopyNotice] = useState<{ id: string; text: string } | null>(null);
@@ -72,11 +76,12 @@ export default function TeamSetup() {
     setOrigin(window.location.origin);
     const controller = new AbortController();
     void loadTeams(controller.signal);
-    return () => controller.abort();
+    return () => { controller.abort(); resetController.current?.abort(); };
   }, [loadTeams]);
 
   async function saveNames(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (resetting || saving) return;
     const trimmed: [string, string] = [names[0].trim(), names[1].trim()];
     setNotice("");
     setError("");
@@ -116,6 +121,33 @@ export default function TeamSetup() {
     }
   }
 
+  async function startFreshGame() {
+    if (saving || resetting) return;
+    setResetError("");
+    setResetting(true);
+    const controller = new AbortController();
+    resetController.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
+    try {
+      const result = await readGame(await fetch("/api/game/reset", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }), cache: "no-store", signal: controller.signal,
+      }));
+      setGame(result);
+      setNames([result.teams[0].name, result.teams[1].name]);
+      setCopyNotice(null);
+      setError("");
+      setNotice("Fresh game ready. Both teams are back to zero with their default names.");
+      resetDialog.current?.close();
+    } catch {
+      setResetError("Couldn’t confirm the reset. Refresh the page to check the game before trying again.");
+    } finally {
+      window.clearTimeout(timeout);
+      if (resetController.current === controller) resetController.current = null;
+      setResetting(false);
+    }
+  }
+
   const hasEdits = game?.teams.some((team, index) => team.name !== names[index].trim());
 
   return (
@@ -148,10 +180,10 @@ export default function TeamSetup() {
               <div className="name-fields">
                 {names.map((name, index) => <div className={`name-field name-field-${index}`} key={index}>
                   <label htmlFor={`team-name-${index}`}>Team {index === 0 ? "one" : "two"}</label>
-                  <input id={`team-name-${index}`} name={`team-name-${index}`} value={name} placeholder={index === 0 ? "The Raccoon Cartel" : "Unsupervised Behaviour"} maxLength={40} required disabled={saving} autoComplete="off" onChange={(event) => { setNames((current) => index === 0 ? [event.target.value, current[1]] : [current[0], event.target.value]); setNotice(""); }} aria-describedby="name-hint" />
+                  <input id={`team-name-${index}`} name={`team-name-${index}`} value={name} placeholder={index === 0 ? "The Raccoon Cartel" : "Unsupervised Behaviour"} maxLength={40} required disabled={saving || resetting} autoComplete="off" onChange={(event) => { setNames((current) => index === 0 ? [event.target.value, current[1]] : [current[0], event.target.value]); setNotice(""); }} aria-describedby="name-hint" />
                 </div>)}
               </div>
-              <div className="form-bottom"><p id="name-hint">40 characters. Unlimited personality.</p><button className="button" type="submit" disabled={saving}>{saving ? "Saving names…" : "Save team names"}</button></div>
+              <div className="form-bottom"><p id="name-hint">40 characters. Unlimited personality.</p><button className="button" type="submit" disabled={saving || resetting}>{saving ? "Saving names…" : "Save team names"}</button></div>
               {error && <p className="form-error" role="alert">{error}</p>}
               <p className="form-status" role="status" aria-live="polite">{notice || (hasEdits ? "Save your names to update the team cards below." : "")}</p>
             </form>
@@ -172,6 +204,25 @@ export default function TeamSetup() {
             </article>;
           })}</div>
         </section>}
+        <div className="game-reset-controls">
+          <span>Another day, another questionable adventure.</span>
+          <button className="game-reset-link" type="button" disabled={!game || loading || saving || resetting}
+            onClick={() => { setResetError(""); resetDialog.current?.showModal(); }}>Reset game</button>
+        </div>
+        <dialog ref={resetDialog} className="game-reset-dialog" aria-labelledby="reset-title"
+          aria-describedby="reset-description" onCancel={(event) => { if (resetting) event.preventDefault(); }}>
+          <h2 id="reset-title">Fresh game?</h2>
+          <p id="reset-description">This clears both teams’ checkmarks and restores The Raccoon Cartel and Unsupervised Behaviour as the team names. Your challenges and QR links stay the same.</p>
+          <p>This can’t be undone.</p>
+          {resetError && <p className="form-error" role="alert">{resetError}</p>}
+          <div className="game-reset-actions">
+            <button className="button button-secondary" type="button" autoFocus disabled={resetting}
+              onClick={() => resetDialog.current?.close()}>Keep playing</button>
+            <button className="button game-reset-confirm" type="button" disabled={resetting}
+              onClick={() => void startFreshGame()}>{resetting ? "Resetting…" : "Reset both teams"}</button>
+          </div>
+          <p className="game-reset-status" role="status">{resetting ? "Getting your fresh game ready…" : ""}</p>
+        </dialog>
       </main>
       <footer className="site-footer"><span>MADE FOR A DAY OUT, NOT A DAY IN.</span><span>Toronto looks good on you.</span></footer>
     </div>

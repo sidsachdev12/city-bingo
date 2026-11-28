@@ -43,6 +43,8 @@ try {
   await db.exec(verification, queryOptions);
   const setupVerification = await readFile(new URL('supabase/checks/verify-team-setup.sql', root), 'utf8');
   await db.exec(setupVerification, queryOptions);
+  const resetVerification = await readFile(new URL('supabase/checks/verify-game-reset.sql', root), 'utf8');
+  await db.exec(resetVerification, queryOptions);
   assert.deepEqual((await counts()).rows, [{ tasks: 31, teams: 2, progress_rows: 62, completed: 0 }]);
 
   // Verify the shared SQL check does not reset existing game state and can run
@@ -69,6 +71,7 @@ try {
   console.log('PASS: default names match card order; custom names, invites, and progress survive migration');
   await db.exec(verification, queryOptions);
   await db.exec(setupVerification, queryOptions);
+  await db.exec(resetVerification, queryOptions);
   // Avoid assert.deepEqual here because its failure output could print tokens.
   assert.equal(JSON.stringify(await snapshot()) === JSON.stringify(before), true,
     'Verification changed existing rows, credentials, sequence, or grants');

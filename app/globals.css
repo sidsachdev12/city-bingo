@@ -79,6 +79,15 @@ h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.045em; li
 .welcome-card { margin-top: 36px; padding: 36px; border: 1px solid var(--line); border-radius: 20px; background: white; }
 .welcome-card h1 { font-size: clamp(2.75rem, 8vw, 4.5rem); overflow-wrap: anywhere; }
 .welcome-card p { color: var(--muted); line-height: 1.65; }
+.game-reset-controls { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 24px; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.game-reset-link { flex: none; min-height: 40px; padding: 8px 0; border: 0; background: transparent; color: #8b302a; text-decoration: underline; text-underline-offset: 3px; font-size: .875rem; }
+.game-reset-dialog { width: min(30rem, calc(100% - 32px)); padding: 28px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: white; }
+.game-reset-dialog::backdrop { background: rgb(24 37 31 / 45%); }
+.game-reset-dialog > p { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+.game-reset-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+.game-reset-confirm { background: #8b302a; border-color: #8b302a; }
+.game-reset-confirm:hover:not(:disabled) { background: #70231f; }
+.game-reset-dialog > .game-reset-status { margin: 12px 0 0; min-height: 1.5em; font-size: .875rem; }
 
 @media (max-width: 800px) {
   .setup-shell { padding: 0 24px; }
