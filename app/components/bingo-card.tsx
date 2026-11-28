@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BingoClient } from '@/lib/bingo-client';
 import type { BingoGame } from '@/lib/bingo-types';
+import CityLogo from './city-logo';
 import '../bingo.css';
 
 type Filter = 'all' | 'todo' | 'done';
@@ -61,7 +62,7 @@ function BingoBoard({ initialGame, client, filter, onFilter }: {
 
   return (
     <main className="bingo-shell">
-      <header className="bingo-header"><span className="bingo-brand"><span aria-hidden="true">✳</span> CITY BINGO</span><span className="edition-tag">TORONTO EDITION</span></header>
+      <header className="bingo-header"><CityLogo /><span className="edition-tag">TORONTO EDITION</span></header>
       <section className="bingo-intro" aria-labelledby="team-title">
         <p className="eyebrow">THE CITY IS YOUR PLAYGROUND</p>
         <h1 id="team-title">{game.teamName}</h1>
