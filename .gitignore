@@ -5,5 +5,7 @@
 node_modules/
 .next/
 .vercel/
+*.tsbuildinfo
+next-env.d.ts
 supabase/.temp/
 supabase/.branches/

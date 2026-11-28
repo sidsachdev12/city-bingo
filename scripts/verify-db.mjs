@@ -39,12 +39,14 @@ try {
 
   const verification = await readFile(new URL('supabase/checks/verify.sql', root), 'utf8');
   await db.exec(verification, queryOptions);
+  const setupVerification = await readFile(new URL('supabase/checks/verify-team-setup.sql', root), 'utf8');
+  await db.exec(setupVerification, queryOptions);
   assert.deepEqual((await counts()).rows, [{ tasks: 31, teams: 2, progress_rows: 62, completed: 0 }]);
 
   // Verify the shared SQL check does not reset existing game state and can run
   // more than once. Snapshot credentials in memory without printing them.
   await db.exec(`update public.progress set completed = true
-    where team_id = (select id from public.teams where name = 'Team A')
+    where team_id = (select id from public.teams order by id limit 1)
       and task_id = (select id from public.tasks where sort_order = 1)`);
   const snapshot = async () => ({
     tasks: (await db.query('select * from public.tasks order by id')).rows,
@@ -57,6 +59,7 @@ try {
   });
   const before = await snapshot();
   await db.exec(verification, queryOptions);
+  await db.exec(setupVerification, queryOptions);
   // Avoid assert.deepEqual here because its failure output could print tokens.
   assert.equal(JSON.stringify(await snapshot()) === JSON.stringify(before), true,
     'Verification changed existing rows, credentials, sequence, or grants');

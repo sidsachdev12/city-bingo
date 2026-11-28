@@ -5,10 +5,8 @@ begin;
 
 do $$
 begin
-  if (select count(*) from public.teams) <> 2
-     or not exists (select 1 from public.teams where name = 'Team A')
-     or not exists (select 1 from public.teams where name = 'Team B') then
-    raise exception 'Expected Team A and Team B';
+  if (select count(*) from public.teams) <> 2 then
+    raise exception 'Expected exactly two teams';
   end if;
   if (select count(*) from public.tasks) <> 31
      or (select array_agg(sort_order order by sort_order) from public.tasks)
@@ -40,8 +38,8 @@ select id, -2 from public.teams;
 set local role service_role;
 do $$
 declare
-  team_a uuid := (select id from public.teams where name = 'Team A');
-  team_b uuid := (select id from public.teams where name = 'Team B');
+  team_a uuid := (select id from public.teams order by id limit 1);
+  team_b uuid := (select id from public.teams order by id limit 1 offset 1);
 begin
   if exists (select 1 from public.progress where task_id < 0 and completed) then
     raise exception 'New progress must default to false';
@@ -63,7 +61,14 @@ begin
     raise exception 'Unchecking did not persist';
   end if;
   raise notice 'PASS: server access, false defaults, check/uncheck, retries, and team/task isolation';
+end $$;
+reset role;
 
+-- Constraint checks run as owner; gameplay cannot insert progress rows.
+do $$
+declare
+  team_a uuid := (select id from public.teams order by id limit 1);
+begin
   begin
     insert into public.progress (team_id, task_id) values (team_a, -1);
     raise exception 'Duplicate team/task pair was accepted';
