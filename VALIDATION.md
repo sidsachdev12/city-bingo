@@ -2,6 +2,19 @@
 
 Verified on November 27, 2026 with `npm run db:test`.
 
+## Browser fetch binding fix
+
+- The sync client previously stored native `fetch` and invoked it as an instance
+  method. Browser receiver checks can reject that invocation before a request is
+  sent, causing the refresh warning on each retry (and preventing checkbox saves).
+- The client now binds the fetch function to `globalThis` before storing it.
+- A regression test with browser-style receiver checks reproduced the exact
+  refresh-warning state before the fix, then passed for polling and checkbox
+  saves after the fix. The original arrow-function mocks did not model this.
+- All 18 app tests and the production build/TypeScript checks pass. Direct
+  browser confirmation remains unavailable to the agent; the user was asked to
+  reload the page and confirm refreshes/checkmarks work.
+
 ## Platform reset
 
 - Adds a small reset control and native confirmation dialog to the shared setup
