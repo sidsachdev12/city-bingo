@@ -20,6 +20,32 @@ function deferred<T>() {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+test('browser fetch keeps its global receiver for polling and checkbox saves', async () => {
+  let completed = false;
+  let calls = 0;
+  const browserFetch: typeof fetch = async function (this: unknown, _input, init) {
+    // Browser native fetch rejects an incompatible receiver. Arrow-function
+    // mocks and Node's fetch do not reproduce that browser constraint.
+    if (this !== globalThis) throw new TypeError('Illegal invocation');
+    calls++;
+    if (init?.method === 'PATCH') {
+      completed = JSON.parse(String(init.body)).completed;
+      return Response.json({ taskId: 1, completed });
+    }
+    return Response.json(game(completed));
+  };
+  const client = new BingoClient(game(), 'token', browserFetch);
+  try {
+    await client.refresh();
+    assert.equal(client.getSnapshot().syncError, '');
+    assert.equal(calls, 1);
+    await client.setCompleted(1, true);
+    assert.equal(client.getSnapshot().saveError, '');
+    assert.equal(client.getSnapshot().game.tasks[0].completed, true);
+    assert.equal(calls, 3);
+  } finally { client.dispose(); }
+});
+
 test('a stale poll cannot undo an acknowledged write and queued refreshes do not overlap', async () => {
   const oldPoll = deferred<Response>();
   let reads = 0;

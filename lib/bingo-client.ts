@@ -33,7 +33,8 @@ export class BingoClient {
   #disposed = false;
 
   constructor(initialGame: BingoGame, token: string, fetcher: typeof fetch = fetch) {
-    this.#fetch = fetcher;
+    // Browser fetch needs its Window/Worker receiver, not this BingoClient.
+    this.#fetch = fetcher.bind(globalThis);
     this.#url = `/api/team/${encodeURIComponent(token)}`;
     this.#state = { game: initialGame, pendingIds: [], syncing: false,
       syncError: '', saveError: '', invalidInvite: false };

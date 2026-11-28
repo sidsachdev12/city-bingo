@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createResetHandler } from '../lib/reset-http.ts';
-import { ConfigurationError } from '../lib/teams.ts';
+import { ConfigurationError, ResetDatabaseError } from '../lib/teams.ts';
 
 const request = (value: unknown, origin = 'https://bingo.example') => new Request(
   'https://bingo.example/api/game/reset', {
@@ -38,4 +38,32 @@ test('reset failures do not expose server details or falsely claim success', asy
     assert.equal(response.status, status);
     assert.equal((await response.text()).includes('private'), false);
   }
+});
+
+test('unavailable reset RPC reports a database API setup error instead of an ambiguous 502', async () => {
+  for (const code of ['PGRST202', '42883']) {
+    const reset = createResetHandler(async () => { throw new ResetDatabaseError(code); });
+    const response = await reset(request({ confirm: true }));
+    assert.equal(response.status, 503);
+    const body = await response.json();
+    assert.equal(body.code, 'RESET_UNAVAILABLE');
+    assert.match(body.error, /database API/);
+  }
+});
+
+test('database diagnostics identify the filter requirement without retaining raw server text', () => {
+  const error = new ResetDatabaseError('21000', 'UPDATE requires a WHERE clause');
+  assert.equal(error.reason, 'FILTER_REQUIRED');
+  assert.equal(error.message, 'Could not reset game');
+});
+
+test('the API-session filter failure gives an actionable update error', async () => {
+  const reset = createResetHandler(async () => {
+    throw new ResetDatabaseError('21000', 'UPDATE requires a WHERE clause');
+  });
+  const response = await reset(request({ confirm: true }));
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.code, 'RESET_UPDATE_REQUIRED');
+  assert.match(body.error, /latest database update/);
 });

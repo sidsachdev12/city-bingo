@@ -25,7 +25,9 @@ async function readGame(response: Response): Promise<Game> {
   if (!response.ok) {
     const message = payload && typeof payload === "object" && "error" in payload
       && typeof payload.error === "string" ? payload.error : "Something went wrong. Please try again.";
-    throw new Error(message);
+    const code = payload && typeof payload === "object" && "code" in payload
+      && typeof payload.code === "string" ? payload.code : undefined;
+    throw Object.assign(new Error(message), { code });
   }
   if (!isGame(payload)) throw new Error("We couldn't load your team cards. Please try again.");
   return payload;
@@ -139,8 +141,11 @@ export default function TeamSetup() {
       setError("");
       setNotice("Fresh game ready. Both teams are back to zero with their default names.");
       resetDialog.current?.close();
-    } catch {
-      setResetError("Couldn’t confirm the reset. Refresh the page to check the game before trying again.");
+    } catch (cause) {
+      setResetError(cause instanceof Error && "code" in cause
+        && (cause.code === "RESET_UNAVAILABLE" || cause.code === "RESET_UPDATE_REQUIRED")
+        ? cause.message
+        : "Couldn’t confirm the reset. Refresh the page to check the game before trying again.");
     } finally {
       window.clearTimeout(timeout);
       if (resetController.current === controller) resetController.current = null;
