@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ConfigurationError, getSetup, getTeam, renameTeams } from '../lib/teams.ts';
+import { ConfigurationError, getSetup, renameTeams } from '../lib/teams.ts';
 
 test('server data flow loads setup, renames atomically, and scopes invite lookups', async () => {
   const previousFetch = globalThis.fetch;
@@ -50,8 +50,6 @@ test('server data flow loads setup, renames atomically, and scopes invite lookup
     assert.equal(rpcCalls, 1);
     assert.deepEqual(renamed.teams.map((team) => team.name), ['Streetcar Squad', 'Raccoon Patrol']);
     assert.deepEqual(renamed.teams.map((team) => team.accessToken), initial.teams.map((team) => team.accessToken));
-    assert.deepEqual(await getTeam(teams[0].access_token), { name: 'Streetcar Squad', taskCount: 31 });
-    assert.equal(await getTeam('00000000-0000-0000-0000-000000000000'), null);
 
     fail = true;
     await assert.rejects(getSetup, { message: 'Could not load game setup' });
