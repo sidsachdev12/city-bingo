@@ -118,6 +118,9 @@ Migrations are applied once, in order:
    Existing custom names, IDs, tokens, and progress remain unchanged.
 5. `20261127000500`: server-only `reset_game()` RPC for an explicit full-game
    reset of both names and all checkmarks, retaining tasks and invite tokens.
+6. `20261127000600`: replaces “Find someone” with “Find a stranger” and changes
+   challenge 28 to finding a stranger wearing a single layer of clothes outdoors.
+   Task IDs and saved completion state stay intact.
 
 The first two migrations are retained as deployment history. The setup page
 renames those two existing rows; it never creates additional teams. All initial
