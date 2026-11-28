@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import CityLogo from "./city-logo";
 
 type Team = { id: string; name: string; accessToken: string };
 type Game = { teams: [Team, Team]; taskCount: number };
@@ -31,17 +32,6 @@ async function readGame(response: Response): Promise<Game> {
   }
   if (!isGame(payload)) throw new Error("We couldn't load your team cards. Please try again.");
   return payload;
-}
-
-function CityMark() {
-  return (
-    <svg viewBox="0 0 60 60" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="23" height="23" rx="5" fill="currentColor" />
-      <rect x="34" y="3" width="23" height="23" rx="5" stroke="currentColor" strokeWidth="5" />
-      <rect x="3" y="34" width="23" height="23" rx="5" stroke="currentColor" strokeWidth="5" />
-      <path d="m36 45 7 7 13-15" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
 }
 
 export default function TeamSetup() {
@@ -158,7 +148,7 @@ export default function TeamSetup() {
   return (
     <div className="setup-shell">
       <header className="site-header">
-        <a className="wordmark" href="/" aria-label="City bingo home"><CityMark /><span>CITY BINGO<span className="wordmark-sub">A LITTLE FRIENDLY COMPETITION</span></span></a>
+        <CityLogo linkHome />
         <span className="edition-tag">TORONTO EDITION</span>
       </header>
 
@@ -166,7 +156,7 @@ export default function TeamSetup() {
         <section className="setup-hero" aria-labelledby="setup-title">
           <div className="hero-copy">
             <p className="eyebrow">YOUR AFTERNOON, UPGRADED</p>
-            <h1 id="setup-title">Name your<br /><span>competition.</span></h1>
+            <h1 id="setup-title">Babies&apos;<br /><span>day out</span></h1>
             <p className="hero-description">Good friends. Questionable team names.<br />A whole city to play with.</p>
           </div>
           <div className="game-ticket" aria-label="Two teams, six friends, thirty-one challenges">

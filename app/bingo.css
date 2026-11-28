@@ -1,7 +1,5 @@
 .bingo-shell { max-width: 1160px; margin: auto; padding: 0 40px; }
 .bingo-header { min-height: 104px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.bingo-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.125rem; font-weight: 900; letter-spacing: -.035em; }
-.bingo-brand > span { font-size: 2.5rem; line-height: 1; }
 .bingo-intro { padding: 54px 0 32px; max-width: 880px; }
 .bingo-intro h1 { font-size: clamp(2.75rem, 7vw, 5.25rem); line-height: 1.02; overflow-wrap: anywhere; }
 .bingo-intro > p:last-child { margin: 22px 0 0; color: var(--muted); line-height: 1.65; font-size: 1.0625rem; }
@@ -60,8 +58,6 @@
 @media (max-width: 600px) {
   .bingo-shell { padding: 0 20px; }
   .bingo-header { min-height: 82px; gap: 10px; }
-  .bingo-brand { gap: 7px; font-size: 1rem; }
-  .bingo-brand > span { font-size: 2rem; }
   .bingo-intro { padding: 36px 0 26px; }
   .bingo-intro .eyebrow { font-size: .75rem; }
   .bingo-intro > p:last-child { margin-top: 16px; font-size: 1rem; }
