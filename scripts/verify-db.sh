@@ -44,6 +44,7 @@ for migration in "$project_dir"/supabase/migrations/*.sql; do
 done
 "${db_psql[@]}" --file="$project_dir/supabase/checks/verify.sql"
 "${db_psql[@]}" --file="$project_dir/supabase/checks/verify-team-setup.sql"
+"${db_psql[@]}" --file="$project_dir/supabase/checks/verify-game-reset.sql"
 "${db_psql[@]}" --command="select
   (select count(*) from public.tasks) as tasks,
   (select count(*) from public.teams) as teams,

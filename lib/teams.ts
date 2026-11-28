@@ -41,6 +41,12 @@ export async function renameTeams(names: [string, string]) {
   return getSetup();
 }
 
+export async function resetGame() {
+  const { error } = await database().rpc('reset_game');
+  if (error) throw new Error('Could not reset game');
+  return getSetup();
+}
+
 export async function getBingoGame(token: string): Promise<BingoGame | null> {
   if (!isTeamToken(token)) return null;
   const db = database();
