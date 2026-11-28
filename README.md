@@ -75,6 +75,9 @@ Migrations are applied once, in order:
 3. `20261127000300`: atomic `set_team_names(first_name, second_name)` RPC,
    40-character name limit, permission to update only `teams.name`, and removal
    of progress `INSERT` from `service_role`.
+4. `20261127000400`: replaces the original seeded pair with **The Raccoon
+   Cartel** and **Unsupervised Behaviour**, in the same order as the setup cards.
+   Existing custom names, IDs, tokens, and progress remain unchanged.
 
 The first two migrations are retained as deployment history. The setup page
 renames those two existing rows; it never creates additional teams. All initial

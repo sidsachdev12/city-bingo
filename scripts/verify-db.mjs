@@ -36,6 +36,8 @@ try {
     (select count(*)::int from public.progress) as progress_rows,
     (select count(*)::int from public.progress where completed) as completed`);
   assert.deepEqual((await counts()).rows, [{ tasks: 31, teams: 2, progress_rows: 62, completed: 0 }]);
+  assert.deepEqual((await db.query('select name from public.teams order by id')).rows,
+    [{ name: 'The Raccoon Cartel' }, { name: 'Unsupervised Behaviour' }]);
 
   const verification = await readFile(new URL('supabase/checks/verify.sql', root), 'utf8');
   await db.exec(verification, queryOptions);
@@ -48,6 +50,7 @@ try {
   await db.exec(`update public.progress set completed = true
     where team_id = (select id from public.teams order by id limit 1)
       and task_id = (select id from public.tasks where sort_order = 1)`);
+  await db.exec("select public.set_team_names('Custom Crew One', 'Custom Crew Two')");
   const snapshot = async () => ({
     tasks: (await db.query('select * from public.tasks order by id')).rows,
     teams: (await db.query('select * from public.teams order by id')).rows,
@@ -58,6 +61,12 @@ try {
       where table_schema = 'public' order by grantee, table_name, privilege_type`)).rows,
   });
   const before = await snapshot();
+  const defaultNamesMigration = await readFile(new URL(
+    'supabase/migrations/20261127000400_playful_team_defaults.sql', root), 'utf8');
+  await db.exec(defaultNamesMigration);
+  assert.equal(JSON.stringify(await snapshot()) === JSON.stringify(before), true,
+    'Default-name migration overwrote custom names, invites, or progress');
+  console.log('PASS: default names match card order; custom names, invites, and progress survive migration');
   await db.exec(verification, queryOptions);
   await db.exec(setupVerification, queryOptions);
   // Avoid assert.deepEqual here because its failure output could print tokens.

@@ -59,9 +59,7 @@ export default function TeamSetup() {
       const result = await readGame(await fetch("/api/teams", { cache: "no-store", signal }));
       if (signal?.aborted) return;
       setGame(result);
-      const savedNames: [string, string] = [result.teams[0].name, result.teams[1].name];
-      const hasSeedNames = savedNames.includes("Team A") && savedNames.includes("Team B");
-      setNames(hasSeedNames ? ["", ""] : savedNames);
+      setNames([result.teams[0].name, result.teams[1].name]);
     } catch (cause) {
       if (signal?.aborted) return;
       setError(cause instanceof Error ? cause.message : "We couldn't load the teams. Please try again.");
