@@ -27,6 +27,15 @@ The starter has name inputs, two QR cards, and real team welcome destinations.
 The playable checklist is the next chunk. `.env.local` is ignored and server
 credentials are imported only by a module marked `server-only`.
 
+## Default-name update
+
+Migration `20261127000400` replaces only the original seeded Team A/Team B pair
+with The Raccoon Cartel and Unsupervised Behaviour in stable card order. The
+form and QR cards both display the saved database names. Hosted application of
+this migration is pending the user's authenticated CLI. The database runner
+checks the fresh default names and verifies that custom names, invite tokens,
+and existing progress survive running this data migration.
+
 ## Passed locally
 
 - Both migrations apply cleanly on embedded PostgreSQL **17.5** using

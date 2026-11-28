@@ -148,7 +148,7 @@ export default function TeamSetup() {
               <div className="name-fields">
                 {names.map((name, index) => <div className={`name-field name-field-${index}`} key={index}>
                   <label htmlFor={`team-name-${index}`}>Team {index === 0 ? "one" : "two"}</label>
-                  <input id={`team-name-${index}`} name={`team-name-${index}`} value={name} placeholder={index === 0 ? "The Streetcar Superstars" : "The Raccoon Council"} maxLength={40} required disabled={saving} autoComplete="off" onChange={(event) => { setNames((current) => index === 0 ? [event.target.value, current[1]] : [current[0], event.target.value]); setNotice(""); }} aria-describedby="name-hint" />
+                  <input id={`team-name-${index}`} name={`team-name-${index}`} value={name} placeholder={index === 0 ? "The Raccoon Cartel" : "Unsupervised Behaviour"} maxLength={40} required disabled={saving} autoComplete="off" onChange={(event) => { setNames((current) => index === 0 ? [event.target.value, current[1]] : [current[0], event.target.value]); setNotice(""); }} aria-describedby="name-hint" />
                 </div>)}
               </div>
               <div className="form-bottom"><p id="name-hint">40 characters. Unlimited personality.</p><button className="button" type="submit" disabled={saving}>{saving ? "Saving names…" : "Save team names"}</button></div>
