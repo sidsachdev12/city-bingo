@@ -121,6 +121,8 @@ Migrations are applied once, in order:
 6. `20261127000600`: replaces “Find someone” with “Find a stranger” and changes
    challenge 28 to finding a stranger wearing a single layer of clothes outdoors.
    Task IDs and saved completion state stay intact.
+7. `20261127000700`: filters the reset's progress update with `completed = true`
+   so it works in database API sessions that require a `WHERE` clause.
 
 The first two migrations are retained as deployment history. The setup page
 renames those two existing rows; it never creates additional teams. All initial

@@ -2,6 +2,25 @@
 
 Verified on November 27, 2026 with `npm run db:test`.
 
+## Hosted reset API fix
+
+- The user confirmed migrations 001–006 were applied, then supplied the actual
+  server error `21000 FILTER_REQUIRED`. The reset's unfiltered progress UPDATE
+  was rejected by the hosted API session's safe-update guard.
+- Migration `20261127000700` replaces `reset_game()` with a filtered
+  `WHERE completed = true` update. Both teams still reset atomically with their
+  default names; IDs, tokens, and tasks remain unchanged. No protection is disabled.
+- Reset errors now retain only the database error code and a known filter marker
+  for diagnostics. Known setup/update errors get a clear client message rather
+  than the generic 502; raw database text and credentials are not logged or sent.
+- SQL checks pass with all seven migrations. Node tests cover unavailable RPCs,
+  safe diagnostic classification, and the actual filter-error response. An
+  independent review found no material issues. Local PostgreSQL does not model
+  the hosted API session's safe-update extension; applying 007 and retrying in
+  the browser is the final live verification.
+- The user reported completing application of 007 and the requested browser
+  retry. All 21 app tests and the production build/TypeScript checks pass.
+
 ## Browser fetch binding fix
 
 - The sync client previously stored native `fetch` and invoked it as an instance

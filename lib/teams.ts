@@ -5,6 +5,15 @@ import type { BingoGame } from './bingo-types.ts';
 
 export type Team = { id: string; name: string; accessToken: string };
 export class ConfigurationError extends Error {}
+export class ResetDatabaseError extends Error {
+  code: string;
+  reason: 'FILTER_REQUIRED' | undefined;
+  constructor(code: string, message = '') {
+    super('Could not reset game');
+    this.code = code;
+    this.reason = /UPDATE requires a WHERE clause/i.test(message) ? 'FILTER_REQUIRED' : undefined;
+  }
+}
 
 function database() {
   const url = process.env.SUPABASE_URL;
@@ -43,7 +52,7 @@ export async function renameTeams(names: [string, string]) {
 
 export async function resetGame() {
   const { error } = await database().rpc('reset_game');
-  if (error) throw new Error('Could not reset game');
+  if (error) throw new ResetDatabaseError(error.code || 'UNKNOWN', error.message);
   return getSetup();
 }
 
