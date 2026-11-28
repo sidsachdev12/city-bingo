@@ -1,8 +1,9 @@
 # City bingo
 
 A small Next.js app for a Toronto city bingo game. Name two teams and share a
-QR code or invite link with each crew. Scanning an invite opens a team welcome
-page. The playable checklist and Vercel deployment are the next chunk.
+QR code or invite link with each crew. Scanning an invite opens a team bingo
+page with all 31 playable challenges and shared progress. Vercel deployment is
+the next chunk.
 
 ## Run locally
 
@@ -40,12 +41,31 @@ is the agreed access model for the small friends-only game.
 - `/`: name inputs and two QR cards with copy/open invite controls.
 - `GET /api/teams`: current team names, invite tokens, and task count; not cached.
 - `POST /api/teams`: saves `{ "names": ["First crew", "Second crew"] }` and returns the refreshed setup.
-- `/team/[token]`: matching team welcome page; malformed or unknown tokens get a 404.
+- `/team/[token]`: matching team's playable bingo card, loaded from saved progress;
+  malformed or unknown tokens get a 404.
+- `GET /api/team/[token]`: ordered tasks and that team's saved completion flags.
+- `PATCH /api/team/[token]/progress`: saves `{ "taskId": 1, "completed": true }`
+  for the team identified by the route token; returns the saved task state.
 
 The page handles loading, save feedback, retryable errors, and clipboard failure.
 It uses local QR generation, with no third-party QR service or external fonts.
-There are no checklist controls yet. The next chunk will scope progress reads
-and writes to the team identified by its invite token.
+The bingo view has check/uncheck controls, a completed/total counter, filters,
+and a labeled bonus challenge: **Find a celebrity with 100k+ followers.** All
+31 items count toward completion; there are no row/column win rules or extra
+bonus points. A completed challenge can be unchecked.
+
+Checkboxes update immediately while saving. Each write changes only that team's
+one task, using the intended boolean rather than a toggle. Other tasks can save
+independently. The page refreshes team progress every five seconds while visible
+and when returning to the page or reconnecting. Pending edits are preserved
+against stale refreshes. A save error is shown and reconciled with server state;
+there is no offline write queue. Reloads always load the database's current state.
+If two teammates change the same task, the last database write wins.
+
+The bingo view uses the existing database schema and needs no new migration.
+The server resolves the invite to a team ID and scopes every progress query and
+update to that ID; client-supplied team IDs are never used. Missing progress is
+an error rather than a silently unsaved checkbox.
 
 ## Database
 
@@ -121,8 +141,18 @@ with mocked upstream HTTP. It needs no hosted credentials and never connects to
 your actual database. Native PostgreSQL is optional: `npm run db:test:native`
 creates and removes its own isolated temporary cluster without Docker.
 
-See `VALIDATION.md` for results and limits. Browser layout/QR scanning and live
-Supabase HTTP behavior require checking the local or hosted app in a browser.
+See `VALIDATION.md` for results and limits. To check shared play in a browser:
+
+1. Open the same team's invite in two tabs. Check and uncheck different tasks;
+   the other tab should catch up within about five seconds while visible.
+2. Reload either tab and confirm the saved state remains.
+3. Open the other team's invite and confirm its progress is independent.
+4. Disconnect temporarily: a failed save must show an error. Reconnect and
+   confirm the card refreshes to the saved state.
+5. Check a narrow mobile viewport and the bonus card's 100k+ follower wording.
+
+Browser layout/QR scanning and live Supabase HTTP behavior still require checking
+the local or hosted app in a browser. Do not share localhost QR codes with phones.
 
 References: [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api),
 [API keys](https://supabase.com/docs/guides/getting-started/api-keys), and

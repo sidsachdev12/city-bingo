@@ -1,5 +1,7 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
+import { isTeamToken } from './team-input.ts';
+import type { BingoGame } from './bingo-types.ts';
 
 export type Team = { id: string; name: string; accessToken: string };
 export class ConfigurationError extends Error {}
@@ -39,14 +41,45 @@ export async function renameTeams(names: [string, string]) {
   return getSetup();
 }
 
-export async function getTeam(token: string) {
+export async function getBingoGame(token: string): Promise<BingoGame | null> {
+  if (!isTeamToken(token)) return null;
   const db = database();
-  const { data, error } = await db.from('teams').select('id,name')
-    .eq('access_token', token).maybeSingle();
-  if (error) throw new Error('Could not load team');
-  if (!data) return null;
-  const { count, error: taskError } = await db.from('tasks')
-    .select('id', { count: 'exact', head: true });
-  if (taskError || count === null) throw new Error('Could not load task count');
-  return { name: data.name as string, taskCount: count };
+  const { data: team, error: teamError } = await db.from('teams')
+    .select('id,name').eq('access_token', token).maybeSingle();
+  if (teamError) throw new Error('Could not load team');
+  if (!team) return null;
+
+  const [tasks, progress] = await Promise.all([
+    db.from('tasks').select('id,description,sort_order').order('sort_order'),
+    db.from('progress').select('task_id,completed').eq('team_id', team.id),
+  ]);
+  if (tasks.error || progress.error) throw new Error('Could not load bingo card');
+  const completed = new Map<number, boolean>(progress.data.map((row) => [row.task_id, row.completed]));
+  return {
+    teamName: team.name,
+    tasks: tasks.data.map((task) => {
+      if (!completed.has(task.id)) throw new Error('Missing saved progress');
+      return {
+        id: task.id, description: task.description, sortOrder: task.sort_order,
+        completed: completed.get(task.id)!,
+      };
+    }),
+  };
+}
+
+export async function setBingoProgress(token: string, taskId: number, completed: boolean) {
+  if (!isTeamToken(token)) return null;
+  const db = database();
+  const { data: team, error: teamError } = await db.from('teams')
+    .select('id').eq('access_token', token).maybeSingle();
+  if (teamError) throw new Error('Could not load team');
+  if (!team) return null;
+
+  // Derive the team ID from the invite, never from the request body. Updating
+  // just this pair prevents independent teammates' task saves overwriting.
+  const { data, error } = await db.from('progress').update({ completed })
+    .eq('team_id', team.id).eq('task_id', taskId)
+    .select('task_id,completed').maybeSingle();
+  if (error) throw new Error('Could not save task');
+  return data ? { taskId: data.task_id as number, completed: data.completed as boolean } : null;
 }

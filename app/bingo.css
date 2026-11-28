@@ -1,0 +1,84 @@
+.bingo-shell { max-width: 1160px; margin: auto; padding: 0 40px; }
+.bingo-header { min-height: 104px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bingo-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.125rem; font-weight: 900; letter-spacing: -.035em; }
+.bingo-brand > span { font-size: 2.5rem; line-height: 1; }
+.bingo-intro { padding: 54px 0 32px; max-width: 880px; }
+.bingo-intro h1 { font-size: clamp(2.75rem, 7vw, 5.25rem); line-height: 1.02; overflow-wrap: anywhere; }
+.bingo-intro > p:last-child { margin: 22px 0 0; color: var(--muted); line-height: 1.65; font-size: 1.0625rem; }
+.bingo-progress { padding: 26px 30px 20px; background: var(--ink); color: white; border-radius: 18px; }
+.bingo-progress-copy { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+.bingo-progress-copy > p { margin: 0; max-width: 24rem; font-size: clamp(1.15rem, 2.8vw, 1.5rem); font-weight: 700; letter-spacing: -.025em; line-height: 1.3; }
+.bingo-progress-copy > div { flex: none; text-align: right; }
+.bingo-progress-copy strong { display: block; font-size: 2.75rem; letter-spacing: -.06em; line-height: 1.05; color: var(--lime); }
+.bingo-progress-copy strong > span { color: #b4c1b8; font-size: 1.5rem; font-weight: 500; }
+.bingo-completed-label { display: block; margin-top: 7px; font-size: .875rem; color: #d0dcd3; }
+.bingo-progress-track { height: 10px; background: #435449; border-radius: 20px; margin-top: 23px; overflow: hidden; }
+.bingo-progress-track > div { height: 100%; background: var(--lime); border-radius: inherit; transition: width .2s ease; }
+.bingo-sync-note { margin: 13px 0 0; min-height: 1.4em; color: #d0dcd3; font-size: .875rem; line-height: 1.5; }
+.bingo-progress-finished { background: #294230; }
+.bingo-error { margin-top: 20px; padding: 20px; border: 1px solid #e7b8b4; border-radius: 12px; background: #fff3f1; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.bingo-error > p { margin: 0; color: #8b302a; line-height: 1.6; }
+.bingo-error .button { flex: none; }
+.bingo-challenges { padding: 45px 0 48px; }
+.bingo-list-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
+.bingo-list-heading .eyebrow { color: var(--muted); margin-bottom: 8px; }
+.bingo-filters { display: inline-flex; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: #fff; flex: none; }
+.bingo-filters > button { border: 0; padding: 10px 12px; border-radius: 6px; background: transparent; color: var(--muted); font-size: .875rem; font-weight: 700; min-height: 42px; }
+.bingo-filters > button[aria-pressed="true"] { background: var(--ink); color: white; }
+.bingo-filters > button > span { margin-left: 7px; font-size: .8125rem; opacity: .8; }
+.bingo-task-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.bingo-task { display: flex; border: 1px solid #d4ddd5; border-radius: 13px; background: white; box-shadow: 0 3px 0 #e9eee8; overflow: hidden; transition: border-color .15s, background .15s; }
+.bingo-task > label { display: flex; flex-direction: column; gap: 18px; width: 100%; padding: 21px; cursor: pointer; }
+.bingo-task:has(input:focus-visible) { outline: 3px solid #6855c7; outline-offset: 4px; }
+.bingo-task:has(input:disabled) > label { cursor: default; }
+.bingo-task-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .75rem; font-weight: 700; line-height: 1.4; }
+.bingo-task-meta > span:first-child { letter-spacing: .055em; }
+.bingo-task-meta > span:last-child { flex: none; font-weight: 500; }
+.bingo-task-content { display: flex; align-items: flex-start; gap: 13px; position: relative; }
+.bingo-task-content input { position: absolute; width: 27px; height: 27px; margin: 0; opacity: 0; }
+.bingo-checkmark { display: flex; align-items: center; justify-content: center; width: 27px; height: 27px; flex: none; border: 1.5px solid #b7c5ba; border-radius: 7px; font-size: 1.125rem; font-weight: 800; line-height: 1; }
+.bingo-task-description { padding-top: 2px; color: var(--ink); font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
+.bingo-task-done { background: #edf6e4; border-color: #c2d3a9; box-shadow: 0 3px 0 #e0e9d5; }
+.bingo-task-done .bingo-checkmark { background: var(--ink); border-color: var(--ink); color: var(--lime); }
+.bingo-task-done .bingo-task-meta { color: #4d6946; }
+.bingo-task-done .bingo-task-description { color: #52664e; }
+.bingo-task-bonus { background: #f2eeff; border-color: #cfc1f6; }
+.bingo-task-bonus .bingo-task-meta > span:first-child { color: #6952a0; }
+.bingo-task-bonus.bingo-task-done { background: #e4dcf9; border-color: #b9a8e3; }
+.bingo-task-saving { border-style: dashed; }
+.bingo-empty { padding: 48px 24px; text-align: center; border: 1px dashed #c7d2c6; border-radius: 14px; background: #fff; }
+.bingo-empty > span { display: block; font-size: 3rem; color: #779447; }
+.bingo-empty h3 { margin: 12px 0; font-size: 1.5rem; letter-spacing: -.04em; }
+.bingo-empty p { color: var(--muted); line-height: 1.6; margin: 0 0 20px; }
+.bingo-footer { border-top: 1px solid var(--line); padding: 23px 0 30px; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: var(--muted); }
+.bingo-footer > span { font-size: .75rem; font-weight: 800; letter-spacing: .09em; }
+.bingo-footer > p { margin: 0; font-size: .875rem; line-height: 1.5; }
+@media (max-width: 980px) {
+  .bingo-task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bingo-list-heading { align-items: flex-start; flex-direction: column; gap: 20px; }
+}
+@media (max-width: 600px) {
+  .bingo-shell { padding: 0 20px; }
+  .bingo-header { min-height: 82px; gap: 10px; }
+  .bingo-brand { gap: 7px; font-size: 1rem; }
+  .bingo-brand > span { font-size: 2rem; }
+  .bingo-intro { padding: 36px 0 26px; }
+  .bingo-intro .eyebrow { font-size: .75rem; }
+  .bingo-intro > p:last-child { margin-top: 16px; font-size: 1rem; }
+  .bingo-progress { padding: 23px 21px 18px; border-radius: 14px; }
+  .bingo-progress-copy { gap: 18px; align-items: flex-start; }
+  .bingo-progress-copy > p { font-size: 1.125rem; max-width: 11rem; }
+  .bingo-progress-copy strong { font-size: 2.25rem; }
+  .bingo-progress-copy strong > span { font-size: 1.25rem; }
+  .bingo-completed-label { max-width: 6.5rem; line-height: 1.4; font-size: .8125rem; }
+  .bingo-sync-note { font-size: .8125rem; }
+  .bingo-challenges { padding-top: 32px; }
+  .bingo-filters { width: 100%; }
+  .bingo-filters > button { flex: 1; padding: 10px 8px; }
+  .bingo-task-grid { grid-template-columns: 1fr; gap: 13px; }
+  .bingo-task > label { gap: 14px; padding: 19px; }
+  .bingo-task-content { gap: 14px; }
+  .bingo-task-description { font-size: 1rem; }
+  .bingo-error { align-items: stretch; flex-direction: column; padding: 18px; }
+  .bingo-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
+}

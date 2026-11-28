@@ -2,6 +2,32 @@
 
 Verified on November 27, 2026 with `npm run db:test`.
 
+## Playable bingo chunk
+
+- The team welcome page is now a playable, responsive 31-task card with native
+  checkboxes, a completed/total counter, progress bar, and All/To do/Done filters.
+  The bonus explicitly reads **Find a celebrity with 100k+ followers.**
+- No new database migration or dependency is needed for this chunk.
+- All four database migrations and the existing SQL checks pass on embedded
+  PostgreSQL 17.5, including team isolation, default state, constraints, and grants.
+- Fifteen Node tests pass. New tests exercise token-scoped database reads/writes,
+  malformed input, safe errors, retry-safe boolean writes, stale polls, concurrent
+  saves to separate tasks, failed-save recovery, teammate updates, invalid invites,
+  hidden/disposed clients, and aborting a stalled JSON body after headers arrive.
+- The card refreshes every five seconds while visible, plus focus/online events.
+  Optimistic changes remain overlaid until confirmed; failed changes are reverted
+  and reconciled with the server. Requests time out, including JSON body download.
+- Independent backend and client review found one stalled-response issue; it was
+  fixed and covered by a regression test, then re-reviewed with no further
+  material findings. Server secrets remain behind `server-only`.
+- Next.js production compilation and TypeScript checking pass. Browser access
+  was attempted but the browser host is unavailable; live cross-tab/device play,
+  reload persistence, layout, and QR scanning have not been independently tested
+  in a browser. Supabase HTTP is mocked in Node tests; no live game data is changed.
+
+To verify the live flow manually, follow the two-tab/team-isolation/reload steps
+in `README.md`. Vercel publication remains a separate chunk.
+
 ## Starter page chunk
 
 - All three migrations apply on embedded PostgreSQL 17.5. Existing database
@@ -23,16 +49,16 @@ Verified on November 27, 2026 with `npm run db:test`.
   commands from their authenticated terminal. The agent has not independently
   queried the hosted database or exercised the live Supabase HTTP path.
 
-The starter has name inputs, two QR cards, and real team welcome destinations.
-The playable checklist is the next chunk. `.env.local` is ignored and server
+The starter has name inputs and two QR cards; those links now open the playable
+bingo view described above. `.env.local` is ignored and server
 credentials are imported only by a module marked `server-only`.
 
 ## Default-name update
 
 Migration `20261127000400` replaces only the original seeded Team A/Team B pair
 with The Raccoon Cartel and Unsupervised Behaviour in stable card order. The
-form and QR cards both display the saved database names. Hosted application of
-this migration is pending the user's authenticated CLI. The database runner
+form and QR cards both display the saved database names. A hosted success result
+for this migration has not been recorded in this session. The database runner
 checks the fresh default names and verifies that custom names, invite tokens,
 and existing progress survive running this data migration.
 
@@ -78,8 +104,8 @@ comes from the user's terminal output rather than an independent agent query.
 ## Limitations
 
 - Live Supabase Data API requests, browser layout/QR scanning, and cross-phone
-  updates have not been independently verified. The playable checklist is not
-  implemented in this chunk.
+  updates have not been independently verified. Playable checklist logic is
+  covered by the mocked API and synchronization tests above.
 - Native PostgreSQL verification was attempted but this sandbox denied
   PostgreSQL's shared-memory initialization (`shmget: Operation not permitted`).
   The embedded PostgreSQL checks above succeeded without Docker or sockets.
