@@ -1,148 +1,126 @@
-# City bingo — database chunk
+# City bingo
 
-Database for a Toronto city bingo game. The Next.js website, team links,
-QR codes, and Vercel deployment come after this chunk is reviewed.
+A small Next.js app for a Toronto city bingo game. Name two teams and share a
+QR code or invite link with each crew. Scanning an invite opens a team welcome
+page. The playable checklist and Vercel deployment are the next chunk.
 
-## Schema
-
-| Table | Columns | Initial rows |
-| --- | --- | --- |
-| `tasks` | `id` (integer identity), `description`, `sort_order` (unique) | 31 |
-| `teams` | `id` (UUID), `name` (unique), `access_token` (unique UUID) | 2 |
-| `progress` | `team_id`, `task_id`, `completed` (boolean, default `false`) | 62 |
-
-`progress` has a composite primary key `(team_id, task_id)`. Both foreign keys
-cascade on deletion. All columns are non-null. The list preserves the supplied
-30 tasks and the final **Bonus: Find a celebrity (minimum 100K followers)** item.
-The bonus is a labeled checkbox; no separate scoring rules are implemented.
-
-Two versioned migrations create the schema and Team A/Team B, then insert the
-tasks and initialize every team's progress to `false`. There is no separate
-`seed.sql`: hosted `db push` includes all the initial data automatically.
-Migrations run once; subsequent changes should be new migrations.
-
-## Access model
-
-All three tables have row-level security enabled and no public policies.
-`anon` and `authenticated` have no table or identity-sequence privileges.
-The server's `service_role` can read tasks and teams, and read/insert/update
-progress. It cannot edit the task list or team credentials through these grants.
-
-In the next chunk, a Next.js backend will look up the private team token and
-scope every progress read/write to that team. It will set the desired boolean
-for one `(team_id, task_id)` pair, rather than replacing a whole checklist or
-blindly toggling. The server must check the token: `service_role` bypasses RLS.
-
-Team tokens are generated per database and never hardcoded in migrations.
-Keep tokens, database passwords, and Supabase server credentials out of Git and
-chat. Do not expose the server credential with `NEXT_PUBLIC_`. Team links will
-be retrieved privately when the app is ready.
-
-## Hosted setup — new Free project only
-
-The provided project URL is `https://fyhzekatltltblryeibi.supabase.co`;
-project reference: `fyhzekatltltblryeibi`. This is the only deployment target.
-
-1. In the [Supabase dashboard](https://supabase.com/dashboard), create a new
-   project named `city-bingo` in an organization on the **Free** plan. Choose
-   the available region closest to Toronto and save the database password in
-   your password manager. Wait for provisioning to finish.
-2. From this project folder, authenticate the CLI. Do not paste credentials into
-   chat:
-
-   ```sh
-   npx --yes supabase@2.121.0 login
-   ```
-
-3. Link the new project using its reference from the dashboard URL. Enter the
-   password through the CLI prompt, not in the command:
-
-   ```sh
-   npx --yes supabase@2.121.0 link --project-ref fyhzekatltltblryeibi
-   npx --yes supabase@2.121.0 db push --dry-run
-   ```
-
-4. Confirm the target is the new `city-bingo` project and the preview lists only
-   the two migrations in this repository, then apply:
-
-   ```sh
-   npx --yes supabase@2.121.0 db push
-   ```
-
-5. Run the shared database checks:
-
-   ```sh
-   npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify.sql
-   ```
-
-   It must complete with `PASS: verification rolled back; game data unchanged`.
-   Alternatively, run the entire SQL file in the project's SQL Editor as the
-   database owner (`postgres`), including `ROLLBACK`. If using `psql`, use
-   `psql -X --set=ON_ERROR_STOP=1 --file=supabase/checks/verify.sql` with your
-   connection configured privately; it disconnects and rolls back on failure.
-   If a SQL Editor error leaves an open transaction, run `ROLLBACK`.
-
-6. Review counts without printing private tokens:
-
-   ```sql
-   select
-     (select count(*) from public.tasks) as tasks,
-     (select count(*) from public.teams) as teams,
-     (select count(*) from public.progress) as progress_rows,
-     (select count(*) from public.progress where completed) as completed;
-   ```
-
-   Expected on a fresh database: **31, 2, 62, 0**.
-
-If CLI authentication is unavailable, run the same two migration files once,
-in filename order, in the new project's SQL Editor. Wrap each in `BEGIN;` and
-`COMMIT;`. This does not record CLI migration history: before switching to CLI
-deployment later, mark each successfully applied version with
-`supabase migration repair --status applied VERSION` (using the pinned CLI),
-rather than rerunning the creation SQL. Prefer the CLI path above.
-
-## Local verification
-
-With Node.js and npm installed:
+## Run locally
 
 ```sh
 npm ci
-npm run db:test
+cp .env.example .env.local
 ```
 
-The runner uses a pinned PGlite development dependency (embedded PostgreSQL) to
-create an isolated in-memory database with Supabase-like API roles. It applies
-both migrations, checks the initial state, and runs the shared SQL checks twice,
-including once after marking a real task complete. It verifies that checks leave
-existing rows, private tokens, identity sequences, and grants unchanged. It never
-reads credentials or connects to an existing database. PGlite is only a test
-tool; the hosted app will use Supabase.
+Fill `SUPABASE_SECRET_KEY` in the root `.env.local` with the project's secret
+key (starting `sb_secret_`), under **Settings > API Keys** in the Supabase
+dashboard. A legacy `service_role` key also works. The example already contains
+the project URL. `.env.local` is ignored by Git. Never prefix this key's variable
+with `NEXT_PUBLIC_` or paste the key into chat.
 
-For native PostgreSQL instead, install `initdb`, `pg_ctl`, and `psql`, then run
-`npm run db:test:native`. This creates an isolated temporary cluster with
-Unix-socket-only access and stops/removes it afterward. PostgreSQL 14+ supports
-the schema; the Supabase local-stack config targets PostgreSQL 17. These tests
-verify SQL and role behavior, not Supabase's HTTP API or hosting.
+From an authenticated terminal, apply pending migrations and start Next.js:
 
-Checks cover the complete task/team matrix, false defaults, check/uncheck and
-repeated writes, team/task isolation, duplicate and foreign-key rejection, null
-rejection, public-role access denial, RLS denial even with temporary table grants,
-and cascading task deletion. Verification uses negative IDs so rolling back
-also leaves the identity sequence unchanged. Existing checkbox values are never
-reset. The SQL checks are safe to run again after the game has started.
+```sh
+npx --yes supabase@2.121.0 db push
+npm run dev
+```
 
-Docker-based Supabase local development is optional for later. Neither
-verification method resets or drops a hosted database. To undo a deployed
-change, add a new reviewed migration rather than using a remote database reset.
+Open http://127.0.0.1:3000. Save two distinct names of up to 40 characters. Both
+names update atomically, even when swapped. Team IDs, tokens, and progress stay
+unchanged. Reloads read the saved names. QR codes use the current browser origin:
+codes generated on localhost are for local testing; generate the final codes
+on the hosted site before sharing them with phones.
 
-## Review status
+The main page is intentionally a **shared setup screen with no organizer login**.
+Anyone who opens it can see both invites and rename the teams. Team tokens
+identify teams, not people. The Supabase server key stays on the server. This
+is the agreed access model for the small friends-only game.
 
-The database is deployed to project `fyhzekatltltblryeibi`. The user ran the two
-migrations and hosted verification from their signed-in terminal because the
-agent sandbox could not access the saved CLI login. The hosted verification
-returned `PASS: verification rolled back; game data unchanged` on November 27,
-2026. This database chunk is ready for review; website work has not started.
-See `VALIDATION.md` for local and hosted verification results.
+## Routes and behavior
 
-Reference: [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api)
-and [database migrations](https://supabase.com/docs/guides/deployment/database-migrations).
+- `/`: name inputs and two QR cards with copy/open invite controls.
+- `GET /api/teams`: current team names, invite tokens, and task count; not cached.
+- `POST /api/teams`: saves `{ "names": ["First crew", "Second crew"] }` and returns the refreshed setup.
+- `/team/[token]`: matching team welcome page; malformed or unknown tokens get a 404.
+
+The page handles loading, save feedback, retryable errors, and clipboard failure.
+It uses local QR generation, with no third-party QR service or external fonts.
+There are no checklist controls yet. The next chunk will scope progress reads
+and writes to the team identified by its invite token.
+
+## Database
+
+| Table | Columns | Initial rows |
+| --- | --- | --- |
+| `tasks` | `id`, `description`, `sort_order` | 31 |
+| `teams` | `id`, `name`, `access_token` | 2 |
+| `progress` | `team_id`, `task_id`, `completed` | 62 |
+
+The list preserves the supplied 30 tasks plus the celebrity bonus last. The
+bonus is a labeled checkbox; no separate scoring rules are implemented.
+`progress` has a composite primary key `(team_id, task_id)`, foreign keys that
+cascade on deletion, and a non-null boolean defaulting to `false`.
+
+All three tables have RLS enabled and no public policies. Browser API roles
+`anon` and `authenticated` have no table or sequence access. The server's
+`service_role` can read tasks/teams, update team names only, and read/update
+progress. It cannot insert progress, edit tasks, or change invite tokens through
+these grants. RLS does not constrain `service_role`; server code must authorize
+team-specific gameplay requests. Schema `USAGE` allows using objects in the
+schema, while table/column grants control the operations on those objects.
+
+Migrations are applied once, in order:
+
+1. `20261127000100`: schema, access restrictions, two teams with generated tokens.
+2. `20261127000200`: all tasks and 62 initial progress rows.
+3. `20261127000300`: atomic `set_team_names(first_name, second_name)` RPC,
+   40-character name limit, permission to update only `teams.name`, and removal
+   of progress `INSERT` from `service_role`.
+
+The first two migrations are retained as deployment history. The setup page
+renames those two existing rows; it never creates additional teams. All initial
+data is in migrations, so there is no separate seed step to forget.
+
+## Hosted project
+
+Only deployment target: `https://fyhzekatltltblryeibi.supabase.co`.
+Project reference: `fyhzekatltltblryeibi`.
+
+```sh
+npx --yes supabase@2.121.0 login
+npx --yes supabase@2.121.0 link --project-ref fyhzekatltltblryeibi
+npx --yes supabase@2.121.0 db push --dry-run
+npx --yes supabase@2.121.0 db push
+npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify.sql
+npx --yes supabase@2.121.0 db query --linked --file supabase/checks/verify-team-setup.sql
+```
+
+Confirm the project and pending migrations before applying. Do not use a remote
+reset. The SQL checks roll back all fixtures and test changes, preserving
+existing progress, names, invite tokens, sequences, and grants. Run each complete
+file as owner; if using SQL Editor, include `ROLLBACK`. If an error leaves an
+open transaction, run `ROLLBACK`. For psql, set `ON_ERROR_STOP=1`.
+
+The user's authenticated terminal handles hosted commands because the agent
+sandbox cannot access the saved CLI login. When deploying to Vercel later,
+set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in its server environment settings.
+
+## Verification
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+`npm test` uses embedded PostgreSQL 17.5 to apply all migrations and verify SQL
+behavior and permissions, plus Node tests for validation and server data flow
+with mocked upstream HTTP. It needs no hosted credentials and never connects to
+your actual database. Native PostgreSQL is optional: `npm run db:test:native`
+creates and removes its own isolated temporary cluster without Docker.
+
+See `VALIDATION.md` for results and limits. Browser layout/QR scanning and live
+Supabase HTTP behavior require checking the local or hosted app in a browser.
+
+References: [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api),
+[API keys](https://supabase.com/docs/guides/getting-started/api-keys), and
+[database migrations](https://supabase.com/docs/guides/deployment/database-migrations).

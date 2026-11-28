@@ -1,6 +1,31 @@
-# Database validation
+# Validation
 
 Verified on November 27, 2026 with `npm run db:test`.
+
+## Starter page chunk
+
+- All three migrations apply on embedded PostgreSQL 17.5. Existing database
+  checks pass after names are changed; they no longer depend on placeholder names.
+- `verify-team-setup.sql` passes: both names save atomically, names can be
+  swapped, invalid/duplicate/overlong names are rejected without partial writes,
+  tokens and progress remain unchanged, public roles cannot execute setup, and
+  the server cannot insert progress or change team tokens.
+- Four Node tests pass for input validation, UUID filtering, server data
+  loading, one-RPC renaming, token-scoped team lookup, and safe upstream errors.
+  Supabase HTTP is mocked in these tests; no live game data is changed.
+- `npm run build` passes on Next.js 16.4.6 with TypeScript checking.
+- The local dev server renders the starter page's heading and metadata over
+  HTTP. Browser automation is unavailable, so visual layout, clipboard behavior,
+  and scanning have not been verified in a browser.
+- A separate read-only review of the server and migration found no material
+  correctness issues within the agreed shared-public setup scope.
+- The user reported completing the third migration and hosted setup verification
+  commands from their authenticated terminal. The agent has not independently
+  queried the hosted database or exercised the live Supabase HTTP path.
+
+The starter has name inputs, two QR cards, and real team welcome destinations.
+The playable checklist is the next chunk. `.env.local` is ignored and server
+credentials are imported only by a module marked `server-only`.
 
 ## Passed locally
 
@@ -43,8 +68,9 @@ comes from the user's terminal output rather than an independent agent query.
 
 ## Limitations
 
-- Supabase Data API requests, Next.js routes, QR codes, and cross-phone updates
-  belong to the next chunk and have not been implemented.
+- Live Supabase Data API requests, browser layout/QR scanning, and cross-phone
+  updates have not been independently verified. The playable checklist is not
+  implemented in this chunk.
 - Native PostgreSQL verification was attempted but this sandbox denied
   PostgreSQL's shared-memory initialization (`shmget: Operation not permitted`).
   The embedded PostgreSQL checks above succeeded without Docker or sockets.
